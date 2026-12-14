@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convertidor y Optimizador de Imágenes</title>
+  <!-- Carga de Tailwind CSS para diseño responsivo y moderno -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter para legibilidad limpia -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Estilos encapsulados para evitar conflictos al incrustar en Blogger o iframe */
+    #img-opt-app-root {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    #img-opt-app-root *,
+    #img-opt-app-root *::before,
+    #img-opt-app-root *::after {
+      box-sizing: border-box;
+    }
+
+    /* Fondo ajedrezado sutil para visualizar transparencias */
+    .img-opt-checkerboard {
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    /* Personalización ligera del deslizador de rango */
+    .img-opt-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+
+    .img-opt-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563eb;
+      cursor: pointer;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .img-opt-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      background: #1d4ed8;
+    }
+
+    .img-opt-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563eb;
+      cursor: pointer;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased m-0 p-2 sm:p-4">
+
+  <!-- Contenedor raíz encapsulado -->
+  <div id="img-opt-app-root" class="max-w-5xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+
+    <!-- Encabezado compacto ideal para páginas/entradas de Blogger -->
+    <header class="bg-gradient-to-r from-slate-900 via-slate-800 to-blue-950 text-white px-5 py-6 sm:px-8 sm:py-7">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-medium mb-2.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            100% Privado • Procesamiento local en tu navegador
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            Convertidor y Optimizador de Imágenes
+          </h1>
+          <p class="text-slate-300 text-sm mt-1 max-w-2xl">
+            Reduce el peso de tus fotos y conviértelas a WEBP, JPEG o PNG sin subir archivos a ningún servidor.
+          </p>
+        </div>
+
+        <!-- Resumen rápido de ahorro global -->
+        <div id="global-stats-badge" class="hidden sm:flex flex-col items-end bg-white/10 backdrop-blur-sm rounded-xl px-4 py-2.5 border border-white/15 shrink-0">
+          <span class="text-[11px] uppercase tracking-wider text-slate-300 font-medium">Ahorro total</span>
+          <span id="global-saved-text" class="text-lg font-bold text-emerald-300">0 KB (0%)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Cuerpo principal -->
+    <main class="p-4 sm:p-6 lg:p-8 space-y-6">
+
+      <!-- Notificación / Mensaje de estado no intrusivo (reemplaza alert) -->
+      <div id="status-banner" class="hidden rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 transition-all" role="alert">
+        <div class="flex items-center gap-2.5">
+          <span id="status-icon" class="shrink-0"></span>
+          <span id="status-message"></span>
+        </div>
+        <button type="button" id="status-close" class="p-1 rounded-lg hover:bg-black/5 transition-colors" aria-label="Cerrar aviso">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Panel de Configuración -->
+      <section aria-labelledby="config-heading" class="bg-slate-50/90 rounded-2xl border border-slate-200/80 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 id="config-heading" class="text-sm font-semibold uppercase tracking-wider text-slate-600 flex items-center gap-2">
+            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+            Configuración de salida
+          </h2>
+          <button type="button" id="reprocess-all-btn" class="hidden text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
+            Aplicar cambios a todas las imágenes
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <!-- 1. Formato de salida -->
+          <div class="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
+            <label for="output-format" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Formato de salida
+            </label>
+            <select id="output-format" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition">
+              <option value="image/webp" selected>WEBP (Recomendado • Máxima ligereza)</option>
+              <option value="image/jpeg">JPEG / JPG (Ideal para fotografías)</option>
+              <option value="image/png">PNG (Sin pérdida • Conserva transparencia)</option>
+            </select>
+            <p id="format-hint" class="text-[11px] text-slate-500 mt-1.5">
+              Soporta transparencia y reduce hasta un 80% el peso.
+            </p>
+          </div>
+          <!-- 3. Ancho máximo opcional con preajustes rápidos para blogs y redes -->
+          <div class="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs sm:col-span-2 lg:col-span-1">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label for="custom-width-input" class="block text-xs font-semibold text-slate-700">
+                Ancho máximo (px)
+              </label>
+              <span class="text-[11px] text-slate-400">Mantiene proporción</span>
+            </div>
+
+            <!-- Botones de preajustes rápidos -->
+            <div id="width-presets-group" class="grid grid-cols-2 gap-1.5 mb-2" role="group" aria-label="Preajustes rápidos de ancho">
+              <button type="button" data-width="0"
+                class="width-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all text-center bg-blue-600 text-white border-blue-600 shadow-2xs">
+                Original
+              </button>
+              <button type="button" data-width="800"
+                class="width-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all text-center bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                Blog (800px)
+              </button>
+              <button type="button" data-width="1200"
+                class="width-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all text-center bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                Redes / Post (1200px)
+              </button>
+              <button type="button" data-width="1920"
+                class="width-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all text-center bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                Full HD (1920px)
+              </button>
+            </div>
+
+            <!-- Campo numérico sincronizado para ancho exacto o personalizado -->
+            <div class="relative flex items-center">
+              <input type="number" id="custom-width-input" min="50" max="10000" placeholder="Sin límite (tamaño original)"
+                class="w-full rounded-lg border border-slate-300 bg-white pl-3 pr-10 py-1.5 text-xs sm:text-sm font-medium text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+              <span class="absolute right-3 text-xs font-semibold text-slate-400 pointer-events-none">px</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1.5">
+              Si la foto es más pequeña, conserva su tamaño.
+            </p>
+          </div>
+        </div>
+
+        <!-- Opción extra: Fondo blanco al convertir transparencia a JPEG -->
+        <div id="white-bg-option-wrapper" class="hidden mt-4 pt-3.5 border-t border-slate-200/80 flex items-center justify-between gap-3">
+          <label for="white-bg-checkbox" class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="white-bg-checkbox" checked class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            <span class="text-xs sm:text-sm font-medium text-slate-700">
+              Rellenar áreas transparentes con fondo blanco (recomendado para JPEG)
+            </span>
+          </label>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">Evita fondos negros en PNG/WEBP</span>
+        </div>
+      </section>
+
+      <!-- Zona de Arrastrar y Soltar (Drag & Drop) -->
+      <section aria-label="Cargar imágenes">
+        <div id="drop-zone" tabindex="0" role="button" aria-label="Zona para arrastrar imágenes o hacer clic para seleccionar"
+          class="group relative rounded-2xl border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/60 hover:bg-blue-50/40 transition-all duration-200 p-6 sm:p-10 text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/40">
+          <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden" />
+
+          <div class="mx-auto w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 group-hover:scale-105 group-hover:bg-blue-600 group-hover:text-white transition-all duration-200 flex items-center justify-center mb-4 shadow-2xs">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+
+          <h3 class="text-base sm:text-lg font-semibold text-slate-800">
+            Arrastra y suelta tus imágenes aquí
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1 mb-4">
+            Soporta múltiples archivos a la vez: <span class="font-medium text-slate-700">JPG, PNG, WEBP y GIF</span>
+          </p>
+
+          <button type="button" id="select-files-btn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Seleccionar imágenes
+          </button>
+        </div>
+      </section>
+
+      <!-- Barra de herramientas de resultados (oculta hasta cargar imágenes) -->
+      <section id="results-section" class="hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+              Imágenes procesadas
+              <span id="items-count-badge" class="text-xs font-semibold bg-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full">0</span>
+            </h2>
+            <p id="mobile-global-saved" class="text-xs text-emerald-600 font-semibold mt-0.5 sm:hidden"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="clear-all-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-700 text-xs sm:text-sm font-semibold transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              Limpiar lista
+            </button>
+
+            <button type="button" id="download-all-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Descargar todas
+            </button>
+          </div>
+        </div>
+
+        <!-- Lista / Tarjetas de resultados -->
+        <div id="results-list" class="grid grid-cols-1 gap-3.5"></div>
+      </section>
+    </main>
+
+    <!-- Pie de página discreto -->
+    <footer class="bg-slate-50 border-t border-slate-200/80 px-5 py-3.5 text-center text-xs text-slate-500">
+      Procesamiento instantáneo mediante HTML5 Canvas • Tus imágenes nunca salen de tu dispositivo.
+    </footer>
+  </div>
+
+  <!-- Modal de Comparación Visual (Antes vs Después) -->
+  <div id="compare-modal" class="fixed inset-0 z-50 hidden bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Cabecera Modal -->
+      <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="modal-title" class="text-sm sm:text-base font-bold text-slate-800 truncate">
+            Comparativa visual: Antes vs. Después
+          </h3>
+          <p id="modal-subtitle" class="text-xs text-slate-500 truncate"></p>
+        </div>
+        <button type="button" id="close-modal-btn" class="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors" aria-label="Cerrar comparativa">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Cuerpo Modal: Comparador interactivo con deslizador -->
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1 flex flex-col items-center justify-center bg-slate-100/70">
+        <div id="compare-stage" class="relative w-full max-w-3xl rounded-xl overflow-hidden border border-slate-300 shadow-inner img-opt-checkerboard select-none flex items-center justify-center" style="min-height: 260px; max-height: 60vh;">
+          <!-- Imagen Optimizada (Fondo completo) -->
+          <img id="compare-img-after" src="" alt="Imagen optimizada" class="block max-w-full max-h-[60vh] w-auto h-auto object-contain pointer-events-none" />
+
+          <!-- Contenedor recortado para Imagen Original -->
+          <div id="compare-before-overlay" class="absolute inset-0 overflow-hidden pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+            <img id="compare-img-before" src="" alt="Imagen original" class="w-full h-full object-contain" />
+          </div>
+
+          <!-- Línea divisoria -->
+          <div id="compare-divider" class="absolute top-0 bottom-0 w-0.5 bg-blue-600 shadow-[0_0_8px_rgba(0,0,0,0.5)] pointer-events-none" style="left: 50%;">
+            <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-blue-600 text-white shadow-lg border-2 border-white flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8 9l-3 3 3 3m8-6l3 3-3 3" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Etiquetas flotantes -->
+          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-xs font-semibold backdrop-blur-xs pointer-events-none">
+            Original (<span id="modal-before-size"></span>)
+          </span>
+          <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-blue-600/90 text-white text-xs font-semibold backdrop-blur-xs pointer-events-none">
+            Optimizada (<span id="modal-after-size"></span>)
+          </span>
+        </div>
+
+        <!-- Control deslizante accesible para mover la división en móvil y PC -->
+        <div class="w-full max-w-md mt-4">
+          <label for="compare-range" class="sr-only">Deslizar comparación entre original y optimizada</label>
+          <input type="range" id="compare-range" min="0" max="100" value="50" class="img-opt-slider w-full" />
+          <div class="flex justify-between text-xs text-slate-500 mt-1">
+            <span>Ver más original</span>
+            <span>Desliza para comparar</span>
+            <span>Ver más optimizada</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pie Modal -->
+      <div class="px-4 sm:px-6 py-3 border-t border-slate-200 bg-white flex items-center justify-between gap-3">
+        <span id="modal-dimensions-info" class="text-xs text-slate-600 font-medium"></span>
+        <button type="button" id="modal-download-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Descargar esta imagen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // Estado central de la aplicación
+      // ==========================================
+      const state = {
+        items: [], // Lista de objetos con info original y procesada
+        activeModalItemId: null
+      };
+
+      // Referencias al DOM
+      const dom = {
+        outputFormat: document.getElementById('output-format'),
+        formatHint: document.getElementById('format-hint'),
+        qualityBox: document.getElementById('quality-control-box'),
+        qualitySlider: document.getElementById('quality-slider'),
+        qualityValue: document.getElementById('quality-value'),
+        widthPresetBtns: document.querySelectorAll('.width-preset-btn'),
+        customWidthInput: document.getElementById('custom-width-input'),
+        whiteBgWrapper: document.getElementById('white-bg-option-wrapper'),
+        whiteBgCheckbox: document.getElementById('white-bg-checkbox'),
+        reprocessAllBtn: document.getElementById('reprocess-all-btn'),
+
+        dropZone: document.getElementById('drop-zone'),
+        fileInput: document.getElementById('file-input'),
+        selectFilesBtn: document.getElementById('select-files-btn'),
+
+        statusBanner: document.getElementById('status-banner'),
+        statusIcon: document.getElementById('status-icon'),
+        statusMessage: document.getElementById('status-message'),
+        statusClose: document.getElementById('status-close'),
+
+        resultsSection: document.getElementById('results-section'),
+        resultsList: document.getElementById('results-list'),
+        itemsCountBadge: document.getElementById('items-count-badge'),
+        clearAllBtn: document.getElementById('clear-all-btn'),
+        downloadAllBtn: document.getElementById('download-all-btn'),
+        globalStatsBadge: document.getElementById('global-stats-badge'),
+        globalSavedText: document.getElementById('global-saved-text'),
+        mobileGlobalSaved: document.getElementById('mobile-global-saved'),
+
+        compareModal: document.getElementById('compare-modal'),
+        closeModalBtn: document.getElementById('close-modal-btn'),
+        modalTitle: document.getElementById('modal-title'),
+        modalSubtitle: document.getElementById('modal-subtitle'),
+        compareStage: document.getElementById('compare-stage'),
+        compareImgAfter: document.getElementById('compare-img-after'),
+        compareImgBefore: document.getElementById('compare-img-before'),
+        compareBeforeOverlay: document.getElementById('compare-before-overlay'),
+        compareDivider: document.getElementById('compare-divider'),
+        compareRange: document.getElementById('compare-range'),
+        modalBeforeSize: document.getElementById('modal-before-size'),
+        modalAfterSize: document.getElementById('modal-after-size'),
+        modalDimensionsInfo: document.getElementById('modal-dimensions-info'),
+        modalDownloadBtn: document.getElementById('modal-download-btn')
+      };
+
+      // ==========================================
+      // Utilidades de formato y ayuda
+      // ==========================================
+      function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(i === 0 ? 0 : 1)) + ' ' + sizes[i];
+      }
+
+      function getExtensionFromMime(mime) {
+        switch (mime) {
+          case 'image/webp': return 'webp';
+          case 'image/jpeg': return 'jpg';
+          case 'image/png': return 'png';
+          default: return 'webp';
+        }
+      }
+
+      function buildOutputFileName(originalName, mime) {
+        const baseName = originalName.replace(/\.[^/.]+$/, '');
+        const ext = getExtensionFromMime(mime);
+        return `${baseName}-optimizada.${ext}`;
+      }
+
+      function getMaxWidthValue() {
+        const raw = dom.customWidthInput.value.trim();
+        if (!raw) return 0;
+        const parsed = parseInt(raw, 10);
+        return (!isNaN(parsed) && parsed >= 50) ? parsed : 0;
+      }
+
+      // Sincroniza el estado visual de los botones de preajuste con el valor del input
+      function syncWidthPresetButtons() {
+        const currentWidth = getMaxWidthValue();
+        dom.widthPresetBtns.forEach((btn) => {
+          const presetWidth = parseInt(btn.getAttribute('data-width'), 10);
+          const isActive = presetWidth === currentWidth;
+          if (isActive) {
+            btn.className = 'width-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all text-center bg-blue-600 text-white border-blue-600 shadow-2xs';
+            btn.setAttribute('aria-pressed', 'true');
+          } else {
+            btn.className = 'width-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all text-center bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+            btn.setAttribute('aria-pressed', 'false');
+          }
+        });
+      }
+
+      function showBanner(message, type = 'info') {
+        const styles = {
+          info: 'bg-blue-50 text-blue-800 border border-blue-200',
+          success: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+          warning: 'bg-amber-50 text-amber-800 border border-amber-200',
+          error: 'bg-rose-50 text-rose-800 border border-rose-200'
+        };
+
+        dom.statusBanner.className = `rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 transition-all ${styles[type] || styles.info}`;
+        dom.statusMessage.textContent = message;
+        dom.statusBanner.classList.remove('hidden');
+      }
+
+      function hideBanner() {
+        dom.statusBanner.classList.add('hidden');
+      }
+
+      // ==========================================
+      // Actualización de UI según configuración
+      // ==========================================
+      function updateConfigUI() {
+        const mime = dom.outputFormat.value;
+
+        // Mostrar u ocultar fondo blanco si es JPEG
+        if (mime === 'image/jpeg') {
+          dom.whiteBgWrapper.classList.remove('hidden');
+          dom.formatHint.textContent = 'Excelente compatibilidad universal. No soporta transparencia.';
+        } else if (mime === 'image/png') {
+          dom.whiteBgWrapper.classList.add('hidden');
+          dom.formatHint.textContent = 'Compresión sin pérdida (PNG). Ideal para logotipos o capturas.';
+        } else {
+          dom.whiteBgWrapper.classList.add('hidden');
+          dom.formatHint.textContent = 'Soporta transparencia y reduce hasta un 80% el peso.';
+        }
+
+        // En PNG la calidad de canvas.toBlob no aplica compresión con pérdida
+        if (mime === 'image/png') {
+          dom.qualityBox.classList.add('opacity-50', 'pointer-events-none');
+        } else {
+          dom.qualityBox.classList.remove('opacity-50', 'pointer-events-none');
+        }
+
+        syncWidthPresetButtons();
+
+        // Mostrar botón de reprocesar si ya hay imágenes cargadas
+        if (state.items.length > 0) {
+          dom.reprocessAllBtn.classList.remove('hidden');
+        }
+      }
+
+      // ==========================================
+      // Motor de procesamiento con HTML5 Canvas
+      // ==========================================
+      function loadImageElement(src) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+          img.src = src;
+        });
+      }
+
+      async function optimizeSingleItem(item) {
+        const targetMime = dom.outputFormat.value;
+        const quality = parseInt(dom.qualitySlider.value, 10) / 100;
+        const maxWidth = getMaxWidthValue();
+        const fillWhiteBg = dom.whiteBgCheckbox.checked;
+
+        const img = await loadImageElement(item.originalUrl);
+        const origW = img.naturalWidth || img.width;
+        const origH = img.naturalHeight || img.height;
+
+        let newW = origW;
+        let newH = origH;
+
+        // Redimensionar manteniendo proporción si supera el ancho máximo
+        if (maxWidth > 0 && origW > maxWidth) {
+          const ratio = maxWidth / origW;
+          newW = Math.round(origW * ratio);
+          newH = Math.round(origH * ratio);
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = newW;
+        canvas.height = newH;
+
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        // Si el formato destino es JPEG y está activa la opción, pintar fondo blanco
+        if (targetMime === 'image/jpeg' && fillWhiteBg) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, newW, newH);
+        }
+
+        ctx.drawImage(img, 0, 0, newW, newH);
+
+        // Exportar a Blob
+        const blob = await new Promise((resolve, reject) => {
+          canvas.toBlob(
+            (resultBlob) => {
+              if (resultBlob) resolve(resultBlob);
+              else reject(new Error('Error al generar la imagen optimizada.'));
+            },
+            targetMime,
+            targetMime === 'image/png' ? undefined : quality
+          );
+        });
+
+        // Liberar URL anterior si existía
+        if (item.optimizedUrl) {
+          URL.revokeObjectURL(item.optimizedUrl);
+        }
+
+        item.originalWidth = origW;
+        item.originalHeight = origH;
+        item.newWidth = newW;
+        item.newHeight = newH;
+        item.optimizedBlob = blob;
+        item.optimizedUrl = URL.createObjectURL(blob);
+        item.optimizedSize = blob.size;
+        item.outputMime = targetMime;
+        item.outputName = buildOutputFileName(item.originalName, targetMime);
+      }
+
+      // ==========================================
+      // Carga y manejo de archivos
+      // ==========================================
+      async function handleFiles(fileList) {
+        hideBanner();
+        const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        const files = Array.from(fileList);
+
+        if (files.length === 0) return;
+
+        const validFiles = files.filter(f => validTypes.includes(f.type));
+        const rejectedCount = files.length - validFiles.length;
+
+        if (rejectedCount > 0) {
+          showBanner(
+            `Se omitieron ${rejectedCount} archivo(s) no compatible(s). Usa JPG, PNG, WEBP o GIF.`,
+            'warning'
+          );
+        }
+
+        if (validFiles.length === 0) return;
+
+        for (const file of validFiles) {
+          const id = 'img-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8);
+          const originalUrl = URL.createObjectURL(file);
+
+          const item = {
+            id,
+            originalName: file.name,
+            originalSize: file.size,
+            originalType: file.type,
+            originalUrl,
+            originalWidth: 0,
+            originalHeight: 0,
+            newWidth: 0,
+            newHeight: 0,
+            optimizedBlob: null,
+            optimizedUrl: null,
+            optimizedSize: 0,
+            outputMime: dom.outputFormat.value,
+            outputName: ''
+          };
+
+          try {
+            await optimizeSingleItem(item);
+            state.items.unshift(item);
+          } catch (err) {
+            URL.revokeObjectURL(originalUrl);
+            showBanner(`No se pudo procesar "${file.name}".`, 'error');
+          }
+        }
+
+        renderResults();
+      }
+
+      async function reprocessAllItems() {
+        if (state.items.length === 0) return;
+        dom.reprocessAllBtn.textContent = 'Procesando...';
+        dom.reprocessAllBtn.disabled = true;
+
+        try {
+          for (const item of state.items) {
+            await optimizeSingleItem(item);
+          }
+          renderResults();
+          showBanner('Todas las imágenes se actualizaron con la nueva configuración.', 'success');
+        } catch (err) {
+          showBanner('Ocurrió un error al reprocesar las imágenes.', 'error');
+        } finally {
+          dom.reprocessAllBtn.textContent = 'Aplicar cambios a todas las imágenes';
+          dom.reprocessAllBtn.disabled = false;
+        }
+      }
+
+      // ==========================================
+      // Renderizado de tarjetas y estadísticas
+      // ==========================================
+      function updateGlobalStats() {
+        if (state.items.length === 0) {
+          dom.globalStatsBadge.classList.add('hidden');
+          dom.globalStatsBadge.classList.remove('sm:flex');
+          dom.reprocessAllBtn.classList.add('hidden');
+          return;
+        }
+
+        const totalOriginal = state.items.reduce((acc, it) => acc + it.originalSize, 0);
+        const totalOptimized = state.items.reduce((acc, it) => acc + it.optimizedSize, 0);
+        const diff = totalOriginal - totalOptimized;
+        const percent = totalOriginal > 0 ? Math.round((diff / totalOriginal) * 100) : 0;
+
+        dom.globalStatsBadge.classList.remove('hidden');
+        dom.globalStatsBadge.classList.add('sm:flex');
+
+        if (diff >= 0) {
+          const text = `${formatBytes(diff)} (-${percent}%)`;
+          dom.globalSavedText.textContent = text;
+          dom.globalSavedText.className = 'text-lg font-bold text-emerald-300';
+          dom.mobileGlobalSaved.textContent = `Ahorro total: ${text}`;
+          dom.mobileGlobalSaved.className = 'text-xs text-emerald-600 font-semibold mt-0.5 sm:hidden';
+        } else {
+          const text = `+${formatBytes(Math.abs(diff))} (+${Math.abs(percent)}%)`;
+          dom.globalSavedText.textContent = text;
+          dom.globalSavedText.className = 'text-lg font-bold text-amber-300';
+          dom.mobileGlobalSaved.textContent = `Variación total: ${text}`;
+          dom.mobileGlobalSaved.className = 'text-xs text-amber-600 font-semibold mt-0.5 sm:hidden';
+        }
+      }
+
+      function renderResults() {
+        dom.itemsCountBadge.textContent = state.items.length;
+
+        if (state.items.length === 0) {
+          dom.resultsSection.classList.add('hidden');
+          dom.resultsList.innerHTML = '';
+          updateGlobalStats();
+          return;
+        }
+
+        dom.resultsSection.classList.remove('hidden');
+        dom.reprocessAllBtn.classList.remove('hidden');
+        updateGlobalStats();
+
+        dom.resultsList.innerHTML = state.items.map((item) => {
+          const diff = item.originalSize - item.optimizedSize;
+          const pct = item.originalSize > 0 ? Math.round((diff / item.originalSize) * 100) : 0;
+          const isSaved = diff >= 0;
+
+          const badgeHtml = isSaved
+            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                 ↓ ${pct}% menos (${formatBytes(diff)})
+               </span>`
+            : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800" title="El formato o calidad elegidos ocupan más que el original">
+                 ↑ ${Math.abs(pct)}% más pesado
+               </span>`;
+
+          const extLabel = getExtensionFromMime(item.outputMime).toUpperCase();
+
+          return `
+            <article class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs hover:border-slate-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <!-- Miniatura + Datos -->
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-slate-200 img-opt-checkerboard shrink-0 flex items-center justify-center">
+                  <img src="${item.optimizedUrl}" alt="${escapeHtml(item.outputName)}" class="w-full h-full object-cover" />
+                </div>
+
+                <div class="min-w-0 space-y-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-sm font-bold text-slate-800 truncate max-w-[200px] sm:max-w-xs" title="${escapeHtml(item.outputName)}">
+                      ${escapeHtml(item.outputName)}
+                    </h3>
+                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                      ${extLabel}
+                    </span>
+                  </div>
+
+                  <!-- Dimensiones -->
+                  <p class="text-xs text-slate-500">
+                    Dimensiones: <span class="font-medium text-slate-700">${item.originalWidth}×${item.originalHeight}</span>
+                    ${(item.originalWidth !== item.newWidth || item.originalHeight !== item.newHeight)
+                      ? ` → <span class="font-semibold text-blue-600">${item.newWidth}×${item.newHeight} px</span>`
+                      : ' px'}
+                  </p>
+
+                  <!-- Peso original vs nuevo + insignia -->
+                  <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span class="text-xs text-slate-500">
+                      <span class="line-through">${formatBytes(item.originalSize)}</span>
+                      → <strong class="text-slate-900">${formatBytes(item.optimizedSize)}</strong>
+                    </span>
+                    ${badgeHtml}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Acciones individuales -->
+              <div class="flex items-center justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                <button type="button" data-action="compare" data-id="${item.id}"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
+                  title="Comparar antes y después">
+                  <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  Comparar
+                </button>
+
+                <button type="button" data-action="download" data-id="${item.id}"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  Descargar
+                </button>
+
+                <button type="button" data-action="remove" data-id="${item.id}"
+                  class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                  title="Quitar de la lista" aria-label="Quitar imagen">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      // ==========================================
+      // Descargas y limpieza
+      // ==========================================
+      function triggerDownload(item) {
+        if (!item || !item.optimizedUrl) return;
+        const link = document.createElement('a');
+        link.href = item.optimizedUrl;
+        link.download = item.outputName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      function downloadAllItems() {
+        if (state.items.length === 0) return;
+        // Descarga secuencial con pequeña pausa para evitar bloqueos del navegador
+        state.items.forEach((item, index) => {
+          setTimeout(() => {
+            triggerDownload(item);
+          }, index * 180);
+        });
+        showBanner(`Iniciando descarga de ${state.items.length} imagen(es)...`, 'success');
+      }
+
+      function removeItemById(id) {
+        const idx = state.items.findIndex(it => it.id === id);
+        if (idx === -1) return;
+        const [removed] = state.items.splice(idx, 1);
+        if (removed.originalUrl) URL.revokeObjectURL(removed.originalUrl);
+        if (removed.optimizedUrl) URL.revokeObjectURL(removed.optimizedUrl);
+        renderResults();
+      }
+
+      function clearAllItems() {
+        state.items.forEach(item => {
+          if (item.originalUrl) URL.revokeObjectURL(item.originalUrl);
+          if (item.optimizedUrl) URL.revokeObjectURL(item.optimizedUrl);
+        });
+        state.items = [];
+        dom.fileInput.value = '';
+        hideBanner();
+        renderResults();
+      }
+
+      // ==========================================
+      // Modal de comparación visual Antes / Después
+      // ==========================================
+      function updateCompareSplit(percent) {
+        const clamped = Math.max(0, Math.min(100, percent));
+        dom.compareBeforeOverlay.style.clipPath = `inset(0 ${100 - clamped}% 0 0)`;
+        dom.compareDivider.style.left = `${clamped}%`;
+        dom.compareRange.value = clamped;
+      }
+
+      function openCompareModal(id) {
+        const item = state.items.find(it => it.id === id);
+        if (!item) return;
+
+        state.activeModalItemId = id;
+        dom.modalSubtitle.textContent = item.outputName;
+        dom.compareImgBefore.src = item.originalUrl;
+        dom.compareImgAfter.src = item.optimizedUrl;
+        dom.modalBeforeSize.textContent = formatBytes(item.originalSize);
+        dom.modalAfterSize.textContent = formatBytes(item.optimizedSize);
+        dom.modalDimensionsInfo.textContent = `Resolución: ${item.newWidth} × ${item.newHeight} px`;
+
+        updateCompareSplit(50);
+        dom.compareModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeCompareModal() {
+        dom.compareModal.classList.add('hidden');
+        state.activeModalItemId = null;
+        document.body.style.overflow = '';
+      }
+
+      // ==========================================
+      // Eventos e interacciones
+      // ==========================================
+      dom.outputFormat.addEventListener('change', updateConfigUI);
+
+      // Clic en botones rápidos de ancho: aplica valor, marca activo y reprocesa al instante
+      dom.widthPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const targetWidth = parseInt(btn.getAttribute('data-width'), 10);
+          dom.customWidthInput.value = targetWidth > 0 ? String(targetWidth) : '';
+          syncWidthPresetButtons();
+
+          if (state.items.length > 0) {
+            await reprocessAllItems();
+          }
+        });
+      });
+
+      // Sincronización en tiempo real al escribir manualmente un ancho personalizado
+      dom.customWidthInput.addEventListener('input', () => {
+        syncWidthPresetButtons();
+        if (state.items.length > 0) dom.reprocessAllBtn.classList.remove('hidden');
+      });
+
+      dom.whiteBgCheckbox.addEventListener('change', () => {
+        if (state.items.length > 0) dom.reprocessAllBtn.classList.remove('hidden');
+      });
+
+      dom.qualitySlider.addEventListener('input', () => {
+        dom.qualityValue.textContent = `${dom.qualitySlider.value}%`;
+        if (state.items.length > 0) dom.reprocessAllBtn.classList.remove('hidden');
+      });
+
+      dom.reprocessAllBtn.addEventListener('click', reprocessAllItems);
+      dom.statusClose.addEventListener('click', hideBanner);
+
+      // Abrir selector de archivos
+      dom.selectFilesBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dom.fileInput.click();
+      });
+
+      dom.dropZone.addEventListener('click', () => {
+        dom.fileInput.click();
+      });
+
+      dom.dropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          dom.fileInput.click();
+        }
+      });
+
+      dom.fileInput.addEventListener('change', (e) => {
+        if (e.target.files) {
+          handleFiles(e.target.files);
+          dom.fileInput.value = '';
+        }
+      });
+
+      // Drag & Drop
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dom.dropZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dom.dropZone.classList.add('border-blue-500', 'bg-blue-50/70');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        dom.dropZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dom.dropZone.classList.remove('border-blue-500', 'bg-blue-50/70');
+        });
+      });
+
+      dom.dropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Delegación de eventos en la lista de resultados
+      dom.resultsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+
+        if (action === 'download') {
+          const item = state.items.find(it => it.id === id);
+          triggerDownload(item);
+        } else if (action === 'compare') {
+          openCompareModal(id);
+        } else if (action === 'remove') {
+          removeItemById(id);
+        }
+      });
+
+      dom.clearAllBtn.addEventListener('click', clearAllItems);
+      dom.downloadAllBtn.addEventListener('click', downloadAllItems);
+
+      // Eventos del modal de comparación
+      dom.closeModalBtn.addEventListener('click', closeCompareModal);
+      dom.compareModal.addEventListener('click', (e) => {
+        if (e.target === dom.compareModal) closeCompareModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !dom.compareModal.classList.contains('hidden')) {
+          closeCompareModal();
+        }
+      });
+
+      dom.compareRange.addEventListener('input', (e) => {
+        updateCompareSplit(parseFloat(e.target.value));
+      });
+
+      // Permitir arrastrar directamente sobre la imagen en el modal (ratón y táctil)
+      let isDraggingCompare = false;
+      function handleStageMove(clientX) {
+        const rect = dom.compareStage.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const pct = ((clientX - rect.left) / rect.width) * 100;
+        updateCompareSplit(pct);
+      }
+
+      dom.compareStage.addEventListener('mousedown', (e) => {
+        isDraggingCompare = true;
+        handleStageMove(e.clientX);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (isDraggingCompare) handleStageMove(e.clientX);
+      });
+      window.addEventListener('mouseup', () => {
+        isDraggingCompare = false;
+      });
+
+      dom.compareStage.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          isDraggingCompare = true;
+          handleStageMove(e.touches[0].clientX);
+        }
+      }, { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (isDraggingCompare && e.touches.length > 0) {
+          handleStageMove(e.touches[0].clientX);
+        }
+      }, { passive: true });
+      window.addEventListener('touchend', () => {
+        isDraggingCompare = false;
+      });
+
+      dom.modalDownloadBtn.addEventListener('click', () => {
+        if (!state.activeModalItemId) return;
+        const item = state.items.find(it => it.id === state.activeModalItemId);
+        triggerDownload(item);
+      });
+
+      // Inicializar estado visual
+      updateConfigUI();
+    })();
+  </script>
+</body>
+</html>
